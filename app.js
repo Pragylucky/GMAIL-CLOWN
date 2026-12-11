@@ -32,6 +32,9 @@ const I = {
   cal:'M19 3h-1V1h-2v2H8V1H6v2H5c-1.11 0-1.99.9-1.99 2L3 19c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16H5V8h14v11zM7 10h5v5H7z',
   person:'M12 6c1.1 0 2 .9 2 2s-.9 2-2 2-2-.9-2-2 .9-2 2-2m0 9c2.7 0 5.8 1.29 6 2v1H6v-.99c.2-.72 3.3-2.01 6-2.01m0-11C9.79 4 8 5.79 8 8s1.79 4 4 4 4-1.79 4-4-1.79-4-4-4zm0 9c-2.67 0-8 1.34-8 4v3h16v-3c0-2.66-5.33-4-8-4z',
   help:'M11 18h2v-2h-2v2zm1-16C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm0-14c-2.21 0-4 1.79-4 4h2c0-1.1.9-2 2-2s2 .9 2 2c0 2-3 1.75-3 5h2c0-2.25 3-2.5 3-5 0-2.21-1.79-4-4-4z',
+  tag: 'M21.41 11.58l-9-9C12.05 2.22 11.55 2 11 2H4c-1.1 0-2 .9-2 2v7c0 .55.22 1.05.59 1.42l9 9c.36.36.86.58 1.41.58.55 0 1.05-.22 1.41-.59l7-7c.37-.36.59-.86.59-1.41 0-.55-.23-1.06-.59-1.42zM13 20.01L4 11V4h7v-.01l9 9-7 7.02zM6.5 5C5.67 5 5 5.67 5 6.5S5.67 8 6.5 8 8 7.33 8 6.5 7.33 5 6.5 5z',
+  people: 'M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z',
+  info: 'M11 7h2v2h-2zm0 4h2v6h-2zm1-9C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8z',
   expand: 'M16.59 8.59L12 13.17 7.41 8.59 6 10l6 6 6-6z',
   check: 'M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z',
   add: 'M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z',
@@ -44,7 +47,8 @@ const colorFor = s => { let h = 0; for (const c of String(s || '?')) h = (h * 31
 const initial = s => (String(s || '?').trim()[0] || '?').toUpperCase();
 const avatar = (name, cls = 'md') => `<div class="avatar ${cls}" style="background:${colorFor(name)}">${esc(initial(name))}</div>`;
 const sizeStr = b => b < 1024 ? b + ' B' : b < 1048576 ? Math.round(b / 1024) + ' KB' : (b / 1048576).toFixed(1) + ' MB';
-const snippet = m => (m.body || '').replace(/\s+/g, ' ').trim().slice(0, 140);
+const T = s => String(s ?? '').replace(/\{\{fullname\}\}/g, S.profile.name).replace(/\{\{name\}\}/g, S.profile.name.split(' ')[0]).replace(/\{\{email\}\}/g, S.profile.email);
+const snippet = m => T(m.body || '').replace(/\s+/g, ' ').trim().slice(0, 140);
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const DAY = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const hm = d => { let h = d.getHours(); const m = String(d.getMinutes()).padStart(2, '0'); const ap = h >= 12 ? 'PM' : 'AM'; h = h % 12 || 12; return `${h}:${m} ${ap}`; };
@@ -76,30 +80,18 @@ const DB = (() => {
 })();
 const PROFILE_KEY = 'gm_profile';
 const loadProfile = () => { try { return JSON.parse(localStorage.getItem(PROFILE_KEY)); } catch { return null; } };
-const S = { mails: [], folder: 'inbox', q: '', tab: 'mail', sel: new Set(), profile: loadProfile() || { name: 'Your Name', email: 'yourname@gmail.com', setup: false } };
+const S = { mails: [], folder: 'primary', q: '', tab: 'mail', sel: new Set(), profile: loadProfile() || { name: 'Your Name', email: 'yourname@gmail.com', setup: false } };
 const saveProfile = () => localStorage.setItem(PROFILE_KEY, JSON.stringify(S.profile));
 const persist = m => DB.put(m);
 const byId = id => S.mails.find(m => m.id === id);
 
 /* ---------- demo seed ---------- */
-function seedMails() {
-  const now = Date.now(), H = 3600e3, D = 24 * H;
-  const mk = (fromName, fromEmail, subject, body, ago, extra = {}) => ({ id: uid(), folder: 'inbox', fromName, fromEmail, to: S.profile.email, subject, body, ts: now - ago, unread: true, starred: false, attachments: [], ...extra });
-  return [
-    mk('Campus Placement Cell', 'placements@college.edu', 'Reminder: Resume submission closes Friday', 'Hi,\n\nThis is a reminder that resume submissions for the upcoming placement drive close this Friday at 5 PM.\n\nPlease make sure your profile is complete.\n\nRegards,\nPlacement Cell', 22 * 60e3),
-    mk('Mom', 'mom.family@gmail.com', 'Dinner on Sunday?', 'Beta,\n\nAre you coming home on Sunday? I am making your favourite. Let me know by tomorrow so I can plan.\n\nLove,\nMom', 2.5 * H, { starred: true }),
-    mk('Arjun Mehta', 'arjun.mehta@outlook.com', 'Notes from yesterday', 'Hey!\n\nHere are the notes from yesterday\'s session. Let me know if I missed anything.\n\nCheers,\nArjun', 5 * H),
-    mk('Netflix', 'info@mailer.netflix.com', 'New arrivals this week', 'Fresh titles are now streaming. Open the app to start watching.', 9 * H, { unread: false }),
-    mk('GitHub', 'noreply@github.com', '[repo] Pull request #12 merged', 'Your pull request was successfully merged into main.\n\n-- \nYou are receiving this because you authored the thread.', 1 * D + 2 * H, { unread: false }),
-    mk('Swiggy', 'noreply@swiggy.in', 'Your order has been delivered', 'Thanks for ordering! Rate your experience to help us improve.', 2 * D, { unread: false }),
-    mk('Priya Sharma', 'priya.sharma@gmail.com', 'Trip plan', 'Okay so I checked the dates and the 14th works for everyone. Should I book the tickets?', 3 * D, { starred: true }),
-    mk('LinkedIn', 'jobs-noreply@linkedin.com', '5 new jobs match your profile', 'Software Engineer Intern, Frontend Developer and 3 more jobs are waiting for you.', 5 * D, { unread: false }),
-    { id: uid(), folder: 'sent', fromName: S.profile.name, fromEmail: S.profile.email, to: 'arjun.mehta@outlook.com', subject: 'Re: Notes from yesterday', body: 'Thanks man, got them!', ts: now - 4 * H, unread: false, starred: false, attachments: [] }
-  ];
-}
+function seedMails() { return genMails(); }
 
 /* ---------- views / filtering ---------- */
-const FOLDERS = [['inbox', 'Primary', 'inbox'], ['starred', 'Starred', 'star'], ['snoozed', 'Snoozed', 'clock'], ['important', 'Important', 'imp'], ['sent', 'Sent', 'send'], ['scheduled', 'Scheduled', 'clock'], ['outbox', 'Outbox', 'send'], ['drafts', 'Drafts', 'draft'], ['all', 'All mail', 'mail'], ['spam', 'Spam', 'spam'], ['trash', 'Trash', 'del']];
+const CATS = [['primary', 'Primary', 'inbox'], ['promotions', 'Promotions', 'tag'], ['social', 'Social', 'people'], ['updates', 'Updates', 'info']];
+const CATKEYS = CATS.map(c => c[0]);
+const FOLDERS = [['inbox', 'All inboxes', 'inbox'], ...CATS, ['starred', 'Starred', 'star'], ['snoozed', 'Snoozed', 'clock'], ['important', 'Important', 'imp'], ['sent', 'Sent', 'send'], ['scheduled', 'Scheduled', 'clock'], ['outbox', 'Outbox', 'send'], ['drafts', 'Drafts', 'draft'], ['all', 'All mail', 'mail'], ['spam', 'Spam', 'spam'], ['trash', 'Trash', 'del']];
 const visible = m => m.ts <= Date.now();
 function listFor() {
   const q = S.q.trim().toLowerCase();
@@ -109,6 +101,7 @@ function listFor() {
     r = r.filter(m => (anywhere || (m.folder !== 'trash' && m.folder !== 'spam')) && matchQuery(m, q));
   } else if (S.folder === 'starred') r = r.filter(m => m.starred && m.folder !== 'trash');
   else if (S.folder === 'all') r = r.filter(m => m.folder !== 'trash' && m.folder !== 'spam' && m.folder !== 'drafts');
+  else if (CATKEYS.includes(S.folder)) r = r.filter(m => m.folder === 'inbox' && (m.cat || 'primary') === S.folder);
   else if (S.folder === 'important') r = r.filter(m => m.starred && m.folder !== 'trash');
   else if (['snoozed', 'scheduled', 'outbox'].includes(S.folder)) r = [];
   else r = r.filter(m => m.folder === S.folder);
@@ -236,7 +229,7 @@ function render() {
 }
 function renderList() {
   const l = $('#list'); if (!l) return;
-  const fl = $('#fl'); if (fl) fl.textContent = S.q.trim() ? 'Search results' : S.folder === 'inbox' ? 'Primary' : folderName();
+  const fl = $('#fl'); if (fl) fl.textContent = S.q.trim() ? 'Search results' : folderName();
   if (S.searching && !S.q.trim()) {
     const sugs = ['from:me', 'has:attachment', 'is:unread', 'is:starred', 'in:anywhere'];
     l.innerHTML = sugs.map(s => `<button class="sug" data-q="${s}">${ico('search')}${s}</button>`).join('');
@@ -249,7 +242,7 @@ function renderList() {
     return;
   }
   l.innerHTML = items.map(rowHTML).join('');
-  l.querySelectorAll('.rowwrap').forEach(w => { if (S.folder === 'inbox' && !S.q) bindSwipe(w); });
+  l.querySelectorAll('.rowwrap').forEach(w => { if ((S.folder === 'inbox' || CATKEYS.includes(S.folder)) && !S.q) bindSwipe(w); });
 }
 function rowHTML(m) {
   const mine = m.folder === 'sent' || m.folder === 'drafts';
@@ -260,7 +253,7 @@ function rowHTML(m) {
     <div class="swipebg">${ico('archive')}</div>
     <div class="row ${m.unread ? 'unread' : ''}">
       <div class="av">${avatar(avName)}<div class="chk">${ico('check')}</div></div>
-      <div class="mid"><div class="who">${esc(who)}</div><div class="sub">${esc(m.subject || '(no subject)')}</div><div class="snip">${esc(snippet(m))}</div>${chips ? `<div class="chips">${chips}</div>` : ''}</div>
+      <div class="mid"><div class="who">${esc(who)}</div><div class="sub">${esc(T(m.subject) || '(no subject)')}</div><div class="snip">${esc(snippet(m))}</div>${chips ? `<div class="chips">${chips}</div>` : ''}</div>
       <div class="right"><div class="time">${fmtShort(m.ts)}</div><button class="star ${m.starred ? 'on' : ''}">${ico(m.starred ? 'starOn' : 'star')}</button></div>
     </div></div>`;
 }
@@ -324,12 +317,14 @@ function deleteForever(id) { S.mails = S.mails.filter(m => m.id !== id); DB.del(
 function openDrawer() {
   const scrim = document.createElement('div'); scrim.className = 'scrim';
   const dr = document.createElement('div'); dr.className = 'drawer';
-  const counts = { inbox: unreadCount(), drafts: S.mails.filter(m => m.folder === 'drafts').length, spam: S.mails.filter(m => m.folder === 'spam' && m.unread).length };
-  const item = ([k, n, i]) => `<button class="item ${S.folder === k && !S.q ? 'on' : ''}" data-f="${k}">${ico(i)}${n}${counts[k] ? `<span class="c">${counts[k]}</span>` : ''}</button>`;
+  const catNew = k => S.mails.filter(m => visible(m) && m.folder === 'inbox' && m.unread && (m.cat || 'primary') === k).length;
+  const counts = { primary: catNew('primary'), drafts: S.mails.filter(m => m.folder === 'drafts').length, spam: S.mails.filter(m => m.folder === 'spam' && m.unread).length };
+  const catBadge = k => { const n = catNew(k); return n ? `<span class="newchip ${k}">${n} new</span>` : ''; };
+  const item = ([k, n, i]) => `<button class="item ${S.folder === k && !S.q ? 'on' : ''}" data-f="${k}">${ico(i)}${n}${counts[k] ? `<span class="c">${counts[k]}</span>` : ''}${k !== 'primary' && CATKEYS.includes(k) ? catBadge(k) : ''}</button>`;
   const F = k => FOLDERS.find(f => f[0] === k);
   dr.innerHTML = `<div class="logo"><img src="icons/logo.png" alt=""><span>Gmail</span></div>
-    <button class="item" data-f="inbox">${ico('inbox')}All inboxes</button><div class="sep"></div>
     ${item(F('inbox'))}<div class="sep"></div>
+    ${CATS.map(c => item(F(c[0]))).join('')}<div class="sep"></div>
     ${['starred', 'snoozed', 'important', 'sent', 'scheduled', 'outbox', 'drafts'].map(k => item(F(k))).join('')}<div class="sep"></div>
     ${['all', 'spam', 'trash'].map(k => item(F(k))).join('')}<div class="sep"></div>
     <div class="hd">Google apps</div>
@@ -401,11 +396,11 @@ function openMail(id) {
     const trash = m.folder === 'trash';
     el.innerHTML = `<div class="bar"><button class="iconbtn" data-b>${ico('back')}</button><div class="grow"></div>
       <button class="iconbtn" data-a>${ico(trash ? 'inbox' : 'archive')}</button><button class="iconbtn" data-d>${ico('del')}</button><button class="iconbtn" data-u>${ico('mail')}</button><button class="iconbtn" data-m>${ico('more')}</button></div>
-    <div class="scroll"><div class="subj"><h2>${esc(m.subject || '(no subject)')}<span class="lbl">${esc({ inbox: 'Inbox', sent: 'Sent', spam: 'Spam', trash: 'Trash', drafts: 'Drafts', archive: '' }[m.folder] || '')}</span></h2><button class="star ${m.starred ? 'on' : ''}" data-s>${ico(m.starred ? 'starOn' : 'star')}</button></div>
-      <div class="sender">${avatar(mine ? m.to : m.fromName)}<div class="meta"><div class="n">${esc(m.fromName)}</div><div class="t" data-det>to ${mine ? esc(m.to) : 'me'} ${ico('expand')}</div></div>
+    <div class="scroll"><div class="subj"><h2>${esc(T(m.subject) || '(no subject)')}<span class="lbl">${esc({ inbox: 'Inbox', sent: 'Sent', spam: 'Spam', trash: 'Trash', drafts: 'Drafts', archive: '' }[m.folder] || '')}</span></h2><button class="star ${m.starred ? 'on' : ''}" data-s>${ico(m.starred ? 'starOn' : 'star')}</button></div>
+      <div class="sender">${avatar(mine ? T(m.to) : m.fromName)}<div class="meta"><div class="n">${esc(T(m.fromName))}</div><div class="t" data-det>to ${mine ? esc(T(m.to)) : 'me'} ${ico('expand')}</div></div>
         <div class="dt">${fmtShort(m.ts)}</div><button class="iconbtn sm" data-r>${ico('reply')}</button><button class="iconbtn sm" data-m2>${ico('more')}</button></div>
-      <div class="details" id="det"><div><b>from:</b>${esc(m.fromName)} &lt;${esc(m.fromEmail)}&gt;</div><div><b>to:</b>${esc(m.to)}</div><div><b>date:</b>${fmtLong(m.ts)}</div></div>
-      <div class="mbody">${esc(m.body)}</div>
+      <div class="details" id="det"><div><b>from:</b>${esc(T(m.fromName))} &lt;${esc(T(m.fromEmail))}&gt;</div><div><b>to:</b>${esc(T(m.to))}</div><div><b>date:</b>${fmtLong(m.ts)}</div></div>
+      <div class="mbody">${esc(T(m.body))}</div>
       ${(m.attachments || []).length ? `<div class="atts">${m.attachments.map((a, i) => { let pv = ico(attIcon(a), attKind(a)); if (attKind(a) === 'img') { const u = URL.createObjectURL(a.blob); urls.push(u); pv = `<img src="${u}" alt="">`; } return `<div class="att" data-i="${i}"><div class="pv ${attKind(a)}" style="${attKind(a) === 'pdf' ? 'color:#d93025' : ''}">${pv}</div><div class="nm"><span>${esc(a.name)}</span><small>${sizeStr(a.size)}</small></div></div>`; }).join('')}</div>` : ''}
       <div class="replybar"><button class="btn" data-r>${ico('reply')} Reply</button><button class="btn" data-f>${ico('fwd')} Forward</button></div></div>`;
     el.querySelector('[data-b]').onclick = back;
@@ -456,8 +451,8 @@ function openCompose(opt = {}) {
   const { reply, fwd, draft } = opt;
   let to = '', subject = '', body = '', atts = [];
   if (draft) { to = draft.to; subject = draft.subject; body = draft.body; atts = [...(draft.attachments || [])]; }
-  if (reply) { to = reply.fromEmail; subject = /^re:/i.test(reply.subject) ? reply.subject : 'Re: ' + reply.subject; body = `\n\nOn ${fmtLong(reply.ts)}, ${reply.fromName} <${reply.fromEmail}> wrote:\n> ` + reply.body.split('\n').join('\n> '); }
-  if (fwd) { subject = /^fwd:/i.test(fwd.subject) ? fwd.subject : 'Fwd: ' + fwd.subject; body = `\n\n---------- Forwarded message ---------\nFrom: ${fwd.fromName} <${fwd.fromEmail}>\nDate: ${fmtLong(fwd.ts)}\nSubject: ${fwd.subject}\nTo: ${fwd.to}\n\n${fwd.body}`; atts = [...(fwd.attachments || [])]; }
+  if (reply) { to = T(reply.fromEmail); subject = /^re:/i.test(T(reply.subject)) ? T(reply.subject) : 'Re: ' + T(reply.subject); body = `\n\nOn ${fmtLong(reply.ts)}, ${T(reply.fromName)} <${T(reply.fromEmail)}> wrote:\n> ` + T(reply.body).split('\n').join('\n> '); }
+  if (fwd) { subject = /^fwd:/i.test(T(fwd.subject)) ? T(fwd.subject) : 'Fwd: ' + T(fwd.subject); body = `\n\n---------- Forwarded message ---------\nFrom: ${T(fwd.fromName)} <${T(fwd.fromEmail)}>\nDate: ${fmtLong(fwd.ts)}\nSubject: ${T(fwd.subject)}\nTo: ${T(fwd.to)}\n\n${T(fwd.body)}`; atts = [...(fwd.attachments || [])]; }
   const el = document.createElement('div'); let sent = false;
   el.innerHTML = `<div class="bar"><button class="iconbtn" data-x>${ico('back')}</button><h1></h1><button class="iconbtn" data-at>${ico('attach')}</button><button class="iconbtn" data-send style="color:var(--accent)">${ico('send')}</button><button class="iconbtn" data-m>${ico('more')}</button></div>
     <div class="scroll" style="display:flex;flex-direction:column">
@@ -510,7 +505,7 @@ function openBuilder() {
       <div class="pillbtn"><button class="btn out" data-sp>Save account</button></div>
       <div class="sect">Fake mails</div>
       <div class="pillbtn" style="justify-content:flex-start"><button class="btn fill" data-new>${ico('add')} New mail</button></div>
-      ${mails.map(m => `<div class="brow" data-id="${m.id}">${avatar(m.fromName, 'md')}<div class="x"><div>${esc(m.subject || '(no subject)')}</div><div>${esc(m.folder)} · ${esc(m.fromName)} · ${fmtShort(m.ts)}${m.ts > Date.now() ? ' · scheduled' : ''}${(m.attachments || []).length ? ' · 📎' + m.attachments.length : ''}</div></div><button class="iconbtn" data-e>${ico('edit')}</button><button class="iconbtn" data-del>${ico('del')}</button></div>`).join('')}
+      ${mails.map(m => `<div class="brow" data-id="${m.id}">${avatar(m.fromName, 'md')}<div class="x"><div>${esc(T(m.subject) || '(no subject)')}</div><div>${esc(m.folder)} · ${esc(m.fromName)} · ${fmtShort(m.ts)}${m.ts > Date.now() ? ' · scheduled' : ''}${(m.attachments || []).length ? ' · 📎' + m.attachments.length : ''}</div></div><button class="iconbtn" data-e>${ico('edit')}</button><button class="iconbtn" data-del>${ico('del')}</button></div>`).join('')}
       <div class="sect">Danger zone</div>
       <div class="pillbtn" style="justify-content:flex-start;gap:8px"><button class="btn out" data-demo>Reset to demo mails</button><button class="btn out" data-wipe style="color:var(--red)">Delete all</button></div>
     </div>`;
@@ -533,16 +528,17 @@ function openMailForm(m, done) {
   let atts = [...(mm.attachments || [])];
   el.innerHTML = `<div class="bar"><button class="iconbtn" data-x>${ico('close')}</button><h1>${isNew ? 'New mail' : 'Edit mail'}</h1><button class="btn text" data-save>Save</button></div><div class="scroll">
     <div class="field"><label>Folder</label><select id="f_folder">${['inbox', 'sent', 'spam', 'trash', 'archive'].map(f => `<option ${mm.folder === f ? 'selected' : ''}>${f}</option>`).join('')}</select></div>
-    <div class="field"><label>Name</label><input id="f_name" placeholder="Sender name" value="${esc(mm.fromName)}"></div>
-    <div class="field"><label>Email</label><input id="f_email" placeholder="sender@example.com" autocapitalize="off" value="${esc(mm.fromEmail)}"></div>
-    <div class="field"><label>Subject</label><input id="f_sub" placeholder="Subject" value="${esc(mm.subject)}"></div>
+    <div class="field"><label>Category</label><select id="f_cat">${CATS.map(c => `<option value="${c[0]}" ${(mm.cat || 'primary') === c[0] ? 'selected' : ''}>${c[1]}</option>`).join('')}</select></div>
+    <div class="field"><label>Name</label><input id="f_name" placeholder="Sender name" value="${esc(T(mm.fromName))}"></div>
+    <div class="field"><label>Email</label><input id="f_email" placeholder="sender@example.com" autocapitalize="off" value="${esc(T(mm.fromEmail))}"></div>
+    <div class="field"><label>Subject</label><input id="f_sub" placeholder="Subject" value="${esc(T(mm.subject))}"></div>
     <div class="field"><label>Date</label><input id="f_date" type="datetime-local" value="${toLocalInput(Math.min(mm.ts, Date.now()))}"></div>
     <div class="field"><label>Deliver in</label><input id="f_delay" type="number" min="0" placeholder="minutes (optional, pops up as a new mail)" value=""></div>
     <div class="field"><label>Unread</label><input id="f_unread" type="checkbox" ${mm.unread ? 'checked' : ''}></div>
     <div class="field"><label>Starred</label><input id="f_star" type="checkbox" ${mm.starred ? 'checked' : ''}></div>
     <div class="cmpchips" id="fch"></div>
     <div class="pillbtn" style="justify-content:flex-start"><button class="btn out" data-at>${ico('attach')} Attach file</button></div>
-    <textarea class="body-ta" id="f_body" placeholder="Message body" style="border-top:1px solid var(--line)">${esc(mm.body)}</textarea></div>`;
+    <textarea class="body-ta" id="f_body" placeholder="Message body" style="border-top:1px solid var(--line)">${esc(T(mm.body))}</textarea></div>`;
   const chips = () => { $('#fch', el).innerHTML = atts.map((a, i) => `<div class="chip">${ico(attIcon(a), attKind(a))}<span>${esc(a.name)} (${sizeStr(a.size)})</span><button data-rm="${i}">${ico('close', 'x')}</button></div>`).join(''); el.querySelectorAll('[data-rm]').forEach(b => b.onclick = () => { atts.splice(+b.dataset.rm, 1); chips(); }); };
   chips();
   el.querySelector('[data-x]').onclick = back;
@@ -554,7 +550,7 @@ function openMailForm(m, done) {
     const ts = delay > 0 ? Date.now() + delay * 60000 : (isNaN(picked) ? Date.now() : picked);
     const folder = g('#f_folder').value;
     const rec = Object.assign(mm, {
-      id: mm.id || uid(), folder, fromName: g('#f_name').value.trim() || (folder === 'sent' ? S.profile.name : 'Unknown'), fromEmail: g('#f_email').value.trim() || (folder === 'sent' ? S.profile.email : 'unknown@example.com'),
+      id: mm.id || uid(), folder, cat: g('#f_cat').value, fromName: g('#f_name').value.trim() || (folder === 'sent' ? S.profile.name : 'Unknown'), fromEmail: g('#f_email').value.trim() || (folder === 'sent' ? S.profile.email : 'unknown@example.com'),
       to: folder === 'sent' ? (mm.to || 'someone@example.com') : S.profile.email, subject: g('#f_sub').value, body: g('#f_body').value, ts,
       unread: g('#f_unread').checked, starred: g('#f_star').checked, attachments: atts, notify: delay > 0
     });

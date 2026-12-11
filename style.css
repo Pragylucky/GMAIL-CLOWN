@@ -162,6 +162,8 @@ button{background:none;border:0;padding:0;cursor:pointer}
 .drawer .item .c{margin-left:auto;font-size:12px;color:var(--fg2)}
 .drawer .item.on{background:var(--sel)}
 .drawer .item.on .c{color:var(--fg);font-weight:700}
+.newchip{margin-left:auto;font-size:12px;font-weight:500;border-radius:4px;padding:1px 6px;color:#fff}
+.newchip.promotions{background:#188038}.newchip.social{background:#1a73e8}.newchip.updates{background:#e37400}
 .drawer .sep{height:1px;background:var(--line);margin:8px 16px}
 .drawer .hd{padding:12px 16px 4px;font-size:12px;color:var(--fg2);font-weight:500}
 

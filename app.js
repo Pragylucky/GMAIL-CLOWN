@@ -532,7 +532,7 @@ function openMailForm(m, done) {
     <div class="field"><label>Name</label><input id="f_name" placeholder="Sender name" value="${esc(T(mm.fromName))}"></div>
     <div class="field"><label>Email</label><input id="f_email" placeholder="sender@example.com" autocapitalize="off" value="${esc(T(mm.fromEmail))}"></div>
     <div class="field"><label>Subject</label><input id="f_sub" placeholder="Subject" value="${esc(T(mm.subject))}"></div>
-    <div class="field"><label>Date</label><input id="f_date" type="datetime-local" value="${toLocalInput(Math.min(mm.ts, Date.now()))}"></div>
+    <div class="field"><label>Date</label><input id="f_date" type="datetime-local" value="${toLocalInput(Math.min(mm.ts, Date.now()))}"><button class="btn text" data-rand type="button">Random</button></div>
     <div class="field"><label>Deliver in</label><input id="f_delay" type="number" min="0" placeholder="minutes (optional, pops up as a new mail)" value=""></div>
     <div class="field"><label>Unread</label><input id="f_unread" type="checkbox" ${mm.unread ? 'checked' : ''}></div>
     <div class="field"><label>Starred</label><input id="f_star" type="checkbox" ${mm.starred ? 'checked' : ''}></div>
@@ -543,6 +543,7 @@ function openMailForm(m, done) {
   chips();
   el.querySelector('[data-x]').onclick = back;
   el.querySelector('[data-at]').onclick = () => pickFiles(a => { atts.push(a); chips(); });
+  el.querySelector('[data-rand]').onclick = () => { $('#f_date', el).value = toLocalInput(Date.now() - (3600e3 + Math.random() * 60 * 864e5)); $('#f_delay', el).value = ''; };
   el.querySelector('[data-save]').onclick = async () => {
     const g = s => $(s, el);
     const delay = parseFloat(g('#f_delay').value);

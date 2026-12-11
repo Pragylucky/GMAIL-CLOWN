@@ -100,7 +100,7 @@
     const person = n => [n, slug(n) + (int(0, 1) ? int(7, 99) : '') + '@' + pick(FRIEND_MAIL)];
     const sign = n => '\n\n' + n.split(' ')[0];
 
-    for (let i = 0; i < 42; i++) { const f = pick(FRIENDS), [s, b] = pick(friendBodies); out.push(fill(person(f), '', s, b + sign(f), when(3))); }
+    for (let i = 0; i < 56; i++) { const f = pick(FRIENDS), [s, b] = pick(friendBodies); out.push(fill(person(f), '', s, b + sign(f), when(3))); }
     for (let i = 0; i < 9; i++) { const f = pick(FAMILY), [s, b] = pick(familyBodies); out.push(fill(f, '', s, b + '\n' + f[0], when(3), { starred: rng() < .3 })); }
     for (let i = 0; i < 16; i++) { const c = pick(COLLEGE); out.push(fill([c[0], c[1]], '', c[2], c[3], when())); }
     const seen = new Set();
@@ -109,7 +109,7 @@
       const n = pick(NEWS), subj = pick(n[2]); if (seen.has(subj)) continue; seen.add(subj);
       out.push(fill([n[0], n[1]], '', subj, intros[int(0, intros.length - 1)] + '\n\n' + subj + '\n\nRead the full story in the app or on our site.\n\n—\nYou are receiving this because you subscribed to ' + n[0] + '. Unsubscribe anytime.', when(1.4)));
     }
-    for (let i = 0; i < 20; i++) {
+    for (let i = 0; i < 26; i++) {
       const sh = pick(SHOPS), no = int(100000, 999999), ts = when();
       let s, b, extra = {};
       if (sh[2] === 'food') { const d = pick(DISHES), a = int(180, 640); s = 'Your order #' + no + ' has been delivered'; b = 'Hi {{name}},\n\nThanks for ordering! Your order was delivered.\n\n1 x ' + d + '\nTotal paid: ₹' + a + '\n\nRate your experience to help us improve.'; }
@@ -117,7 +117,7 @@
       else { const a = int(60, 480); s = 'Your ride receipt - ₹' + a; b = 'Thanks for riding with RideGo, {{name}}.\n\nTotal: ₹' + a + '\nPayment: Cash\nDistance: ' + (int(20, 140) / 10).toFixed(1) + ' km'; }
       out.push(fill([sh[0], sh[1]], '', s, b, ts, extra));
     }
-    for (let i = 0; i < 14; i++) { const d = pick(DEV); out.push(fill([d[0], d[1]], '', d[2].replace('{n}', int(12, 480)), d[3], when())); }
+    for (let i = 0; i < 18; i++) { const d = pick(DEV); out.push(fill([d[0], d[1]], '', d[2].replace('{n}', int(12, 480)), d[3], when())); }
     const seenS = new Set();
     for (let i = 0; i < 40 && seenS.size < 9; i++) { const s = pick(SUBS), subj = pick(s[2]); if (seenS.has(subj)) continue; seenS.add(subj); out.push(fill([s[0], s[1]], '', subj, 'Hi {{name}},\n\n' + subj + '. Open the app to find out more.\n\n—\nThe ' + s[0] + ' team', when(1.5))); }
     // travel with PDF tickets

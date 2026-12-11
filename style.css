@@ -125,7 +125,14 @@ button{background:none;border:0;padding:0;cursor:pointer}
 .sender{align-items:flex-start}
 .details{margin:6px 16px 0 68px;padding:12px;background:var(--card);border:1px solid var(--line);border-radius:10px;font-size:13px;color:var(--fg2);display:none;line-height:1.7}
 .details.show{display:block}
-.details b{color:var(--fg);font-weight:500;display:inline-block;width:40px}
+.details b{color:var(--fg);font-weight:500;display:inline-block;width:78px}
+.lnk{color:var(--accent)}
+.trim{background:var(--pill);color:var(--fg2);border-radius:6px;padding:0 10px;height:18px;line-height:14px;font-size:14px;letter-spacing:1px;margin-top:10px}
+.quoted{margin-top:12px;padding-left:12px;border-left:2px solid var(--line);color:var(--fg2)}
+.quoted .qh{font-size:13px;margin-bottom:8px}
+.smart{display:flex;gap:8px;padding:0 16px 24px;flex-wrap:wrap}
+.smart .sr{border:1px solid var(--line);border-radius:18px;padding:8px 14px;font-size:14px;color:var(--fg2)}
+.replybar .btn{padding:0 8px;font-size:13px;gap:4px}
 .mbody{padding:16px;font-size:15px;line-height:1.55;white-space:pre-wrap;word-wrap:break-word;-webkit-user-select:text;user-select:text}
 .atts{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:8px 16px}
 .att{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--card)}
@@ -135,7 +142,7 @@ button{background:none;border:0;padding:0;cursor:pointer}
 .att .nm{padding:8px 10px;font-size:13px;display:flex;gap:6px;align-items:center}
 .att .nm span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .att .nm small{color:var(--fg3)}
-.replybar{display:flex;gap:10px;padding:16px}
+.replybar{display:flex;gap:8px;padding:16px 16px 12px}
 .replybar .btn{flex:1;justify-content:center;border:1px solid var(--line);color:var(--fg2);border-radius:24px;height:48px}
 
 /* compose */

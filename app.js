@@ -386,6 +386,15 @@ function openSettings() {
 applyTheme();
 
 /* ---------- mail view ---------- */
+function linkify(t) { return t.replace(/(https?:\/\/[^\s<]+|[\w.+-]+@[\w-]+\.[\w.-]+)/g, '<span class="lnk">$1</span>'); }
+function bodyHTML(raw) {
+  const text = T(raw), i = text.search(/\n+On [^\n]{6,120} wrote:\n/);
+  if (i < 0) return linkify(esc(text));
+  const main = text.slice(0, i), q = text.slice(i).trim();
+  const [head, ...rest] = q.split('\n');
+  return linkify(esc(main)) + `<div><button class="trim" data-trim>&middot;&middot;&middot;</button></div><div class="quoted" hidden><div class="qh">${esc(head)}</div>${esc(rest.map(l => l.replace(/^>\s?/, '')).join('\n'))}</div>`;
+}
+const SMART = [['Sounds good!', 'Thanks!', 'Will do.'], ['Yes, I\'m in.', 'Let me check.', 'Thanks!'], ['Sure!', 'Not sure yet.', 'Okay, got it.'], ['Thank you!', 'Got it.', 'I\'ll get back to you.']];
 function openMail(id) {
   const m = byId(id); if (!m) return;
   if (m.unread) { m.unread = false; persist(m); render(); }
@@ -394,15 +403,17 @@ function openMail(id) {
   const draw = () => {
     const mine = m.folder === 'sent';
     const trash = m.folder === 'trash';
+    const smart = m.folder === 'inbox' && (m.cat || 'primary') === 'primary' && !/noreply|no-reply|\.edu$/i.test(m.fromEmail) ? SMART[(m.id.charCodeAt(m.id.length - 1) || 0) % SMART.length] : null;
     el.innerHTML = `<div class="bar"><button class="iconbtn" data-b>${ico('back')}</button><div class="grow"></div>
       <button class="iconbtn" data-a>${ico(trash ? 'inbox' : 'archive')}</button><button class="iconbtn" data-d>${ico('del')}</button><button class="iconbtn" data-u>${ico('mail')}</button><button class="iconbtn" data-m>${ico('more')}</button></div>
     <div class="scroll"><div class="subj"><h2>${esc(T(m.subject) || '(no subject)')}<span class="lbl">${esc({ inbox: 'Inbox', sent: 'Sent', spam: 'Spam', trash: 'Trash', drafts: 'Drafts', archive: '' }[m.folder] || '')}</span></h2><button class="star ${m.starred ? 'on' : ''}" data-s>${ico(m.starred ? 'starOn' : 'star')}</button></div>
       <div class="sender">${avatar(mine ? T(m.to) : m.fromName)}<div class="meta"><div class="n">${esc(T(m.fromName))}</div><div class="t" data-det>to ${mine ? esc(T(m.to)) : 'me'} ${ico('expand')}</div></div>
         <div class="dt">${fmtShort(m.ts)}</div><button class="iconbtn sm" data-r>${ico('reply')}</button><button class="iconbtn sm" data-m2>${ico('more')}</button></div>
-      <div class="details" id="det"><div><b>from:</b>${esc(T(m.fromName))} &lt;${esc(T(m.fromEmail))}&gt;</div><div><b>to:</b>${esc(T(m.to))}</div><div><b>date:</b>${fmtLong(m.ts)}</div></div>
-      <div class="mbody">${esc(T(m.body))}</div>
+      <div class="details" id="det"><div><b>from:</b>${esc(T(m.fromName))} &lt;${esc(T(m.fromEmail))}&gt;</div><div><b>to:</b>${esc(T(m.to))}</div><div><b>date:</b>${fmtLong(m.ts)}</div><div><b>mailed-by:</b>${esc((T(m.fromEmail).split('@')[1] || ''))}</div><div><b>signed-by:</b>${esc((T(m.fromEmail).split('@')[1] || ''))}</div><div><b>security:</b>Standard encryption (TLS)</div></div>
+      <div class="mbody">${bodyHTML(m.body)}</div>
       ${(m.attachments || []).length ? `<div class="atts">${m.attachments.map((a, i) => { let pv = ico(attIcon(a), attKind(a)); if (attKind(a) === 'img') { const u = URL.createObjectURL(a.blob); urls.push(u); pv = `<img src="${u}" alt="">`; } return `<div class="att" data-i="${i}"><div class="pv ${attKind(a)}" style="${attKind(a) === 'pdf' ? 'color:#d93025' : ''}">${pv}</div><div class="nm"><span>${esc(a.name)}</span><small>${sizeStr(a.size)}</small></div></div>`; }).join('')}</div>` : ''}
-      <div class="replybar"><button class="btn" data-r>${ico('reply')} Reply</button><button class="btn" data-f>${ico('fwd')} Forward</button></div></div>`;
+      <div class="replybar"><button class="btn" data-r>${ico('reply')} Reply</button><button class="btn" data-r>${ico('reply')} Reply all</button><button class="btn" data-f>${ico('fwd')} Forward</button></div>
+      ${smart ? `<div class="smart">${smart.map(t => `<button class="sr" data-sr="${esc(t)}">${esc(t)}</button>`).join('')}</div>` : ''}</div>`;
     el.querySelector('[data-b]').onclick = back;
     el.querySelector('[data-a]').onclick = () => { back(); trash ? moveMails([id], 'inbox') : moveMails([id], 'archive'); };
     el.querySelector('[data-d]').onclick = () => { back(); trash ? deleteForever(id) : moveMails([id], 'trash'); };
@@ -412,6 +423,8 @@ function openMail(id) {
     el.querySelector('[data-det]').onclick = () => el.querySelector('#det').classList.toggle('show');
     el.querySelectorAll('[data-r]').forEach(b => b.onclick = () => openCompose({ reply: m }));
     el.querySelector('[data-f]').onclick = () => openCompose({ fwd: m });
+    el.querySelectorAll('.trim').forEach(b => b.onclick = () => { const q = b.parentElement.nextElementSibling; q.hidden = !q.hidden; });
+    el.querySelectorAll('.sr').forEach(b => b.onclick = () => openCompose({ reply: m, text: b.dataset.sr }));
     el.querySelectorAll('.att').forEach(a => a.onclick = () => openViewer(m.attachments[+a.dataset.i]));
   };
   draw();
@@ -451,7 +464,7 @@ function openCompose(opt = {}) {
   const { reply, fwd, draft } = opt;
   let to = '', subject = '', body = '', atts = [];
   if (draft) { to = draft.to; subject = draft.subject; body = draft.body; atts = [...(draft.attachments || [])]; }
-  if (reply) { to = T(reply.fromEmail); subject = /^re:/i.test(T(reply.subject)) ? T(reply.subject) : 'Re: ' + T(reply.subject); body = `\n\nOn ${fmtLong(reply.ts)}, ${T(reply.fromName)} <${T(reply.fromEmail)}> wrote:\n> ` + T(reply.body).split('\n').join('\n> '); }
+  if (reply) { to = T(reply.fromEmail); subject = /^re:/i.test(T(reply.subject)) ? T(reply.subject) : 'Re: ' + T(reply.subject); body = (opt.text ? opt.text : '') + `\n\nOn ${fmtLong(reply.ts)}, ${T(reply.fromName)} <${T(reply.fromEmail)}> wrote:\n> ` + T(reply.body).split('\n').join('\n> '); }
   if (fwd) { subject = /^fwd:/i.test(T(fwd.subject)) ? T(fwd.subject) : 'Fwd: ' + T(fwd.subject); body = `\n\n---------- Forwarded message ---------\nFrom: ${T(fwd.fromName)} <${T(fwd.fromEmail)}>\nDate: ${fmtLong(fwd.ts)}\nSubject: ${T(fwd.subject)}\nTo: ${T(fwd.to)}\n\n${T(fwd.body)}`; atts = [...(fwd.attachments || [])]; }
   const el = document.createElement('div'); let sent = false;
   el.innerHTML = `<div class="bar"><button class="iconbtn" data-x>${ico('back')}</button><h1></h1><button class="iconbtn" data-at>${ico('attach')}</button><button class="iconbtn" data-send style="color:var(--accent)">${ico('send')}</button><button class="iconbtn" data-m>${ico('more')}</button></div>

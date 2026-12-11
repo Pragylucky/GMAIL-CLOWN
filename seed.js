@@ -100,24 +100,47 @@
     const person = n => [n, slug(n) + (int(0, 1) ? int(7, 99) : '') + '@' + pick(FRIEND_MAIL)];
     const sign = n => '\n\n' + n.split(' ')[0];
 
-    for (let i = 0; i < 56; i++) { const f = pick(FRIENDS), [s, b] = pick(friendBodies); out.push(fill(person(f), '', s, b + sign(f), when(3))); }
-    for (let i = 0; i < 9; i++) { const f = pick(FAMILY), [s, b] = pick(familyBodies); out.push(fill(f, '', s, b + '\n' + f[0], when(3), { starred: rng() < .3 })); }
-    for (let i = 0; i < 16; i++) { const c = pick(COLLEGE); out.push(fill([c[0], c[1]], '', c[2], c[3], when())); }
+    const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = int(0, i); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+    const usedSubj = new Set();
+    const ACT = ['Movie', 'Dinner', 'Gaming session', 'Cricket match', 'Coffee', 'Study session', 'Trek', 'Football', 'Library visit', 'Road trip', 'Badminton', 'Lunch'];
+    const DAYS = ['Saturday', 'Sunday', 'Friday night', 'tomorrow', 'this weekend', 'Monday evening', 'Wednesday'];
+    const DETAIL = ['Let me know if you\'re in.', 'I\'ll book if you confirm.', 'Rohan and Karan are coming too.', 'We can meet at the usual place.', 'Should be done by 8.', 'Reply fast so I can plan.', 'Bring someone if you want.'];
+    const SUBJ = ['DBMS', 'Operating Systems', 'Maths', 'Computer Networks', 'Physics lab', 'Data Structures', 'AI', 'Compiler Design', 'Economics'];
+    const LINES = [['Hey', 'Hey, you alive? Haven\'t heard from you in days.'], ['Quick one', 'Do you have the wifi password for the library? Mine isn\'t working.'], ['FYI', 'Heads up, the canteen is closed tomorrow. Plan your lunch accordingly.'], ['Random thought', 'We should really start the project early this time. Last time was a disaster.'], ['lol', 'Just remembered what happened in class yesterday. I can\'t stop laughing.'], ['Update', 'Got the internship confirmation today! Will tell you everything when we meet.'], ['Charger?', 'Have you seen my black charger? I think I left it at your place.'], ['Help', 'My code works on my laptop but fails on the submission portal. Any idea why?'], ['Tomorrow', 'What time are you leaving tomorrow? I can give you a lift if it\'s on my way.'], ['Result', 'Results are out! Check your mail and don\'t panic, it\'s fine.'], ['Notes?', 'Did you take notes in the last lecture? I dozed off in the second half.'], ['Birthday gift', 'What should we get for Rohan\'s birthday? Thinking of splitting the cost between all of us.']];
+    const gen = () => {
+      for (let t = 0; t < 40; t++) {
+        const k = int(0, 3); let s, b;
+        if (k === 0) { const a = pick(ACT), d = pick(DAYS); s = a + ' on ' + d + '?'; b = 'Hey {{name}}, are you up for a ' + a.toLowerCase() + ' on ' + d + '? ' + pick(DETAIL); }
+        else if (k === 1) { const c = pick(SUBJ); s = pick(['Notes for ' + c, c + ' assignment?', 'Slides for ' + c]); b = pick(['Do you have the ' + c + ' notes? I missed the last class.', 'Which chapters are in the ' + c + ' exam? I\'m totally lost.', 'Can you send me what you have for ' + c + '? I\'ll return the favour.']); }
+        else if (k === 2) { const l = pick(LINES); s = l[0]; b = l[1]; }
+        else { const c = pick(SUBJ), d = pick(DAYS); s = c + ' submission due ' + d; b = 'Reminder that the ' + c + ' submission is due ' + d + '. Please don\'t leave it for the last minute like always.'; }
+        if (!usedSubj.has(s)) { usedSubj.add(s); return [s, b]; }
+      }
+      return ['Hello', 'Just checking in.' + ' ' + int(1, 99)];
+    };
+    const pool = shuffle(friendBodies).map(x => { usedSubj.add(x[0]); return x; });
+    for (let i = 0; i < 56; i++) { const f = pick(FRIENDS), [s, b] = i < pool.length ? pool[i] : gen(); out.push(fill(person(f), '', s, (b.startsWith('Hey') || b.startsWith('Do ') ? '' : '') + b + sign(f), when(3))); }
+    shuffle(familyBodies).forEach(([s, b]) => { const f = pick(FAMILY); out.push(fill(f, '', s, b + '\n' + f[0], when(3), { starred: rng() < .3 })); });
+    const TOPIC = ['Machine Learning', 'Cloud Computing', 'Cybersecurity', 'Open Source', 'Startups'];
+    shuffle(COLLEGE).forEach(c => out.push(fill([c[0], c[1]], '', c[2], c[3], when())));
+    [['Examination Cell', 'exams@college.edu', 'Lab record submission', 'All students are requested to submit their lab records to the department office by Friday. Late submissions will not be accepted.'], ['Department Office', 'dept@college.edu', 'Attendance shortage notice', 'Students with attendance below 75% are requested to meet their class advisor this week.'], ['Student Affairs', 'studentaffairs@college.edu', 'Guest lecture on ' + TOPIC[0], 'A guest lecture on ' + TOPIC[0] + ' will be held in the main auditorium on Thursday at 3 PM. Attendance is encouraged.'], ['Seminar Cell', 'seminars@college.edu', 'Seminar: ' + TOPIC[1], 'Registrations are open for the seminar on ' + TOPIC[1] + '. Seats are limited.'], ['Scholarship Cell', 'scholarship@college.edu', 'Scholarship form reminder', 'This is a reminder that scholarship application forms must be submitted before the deadline. Contact the office for help.']].forEach(c => out.push(fill([c[0], c[1]], '', c[2], 'Dear student,\n\n' + c[3] + '\n\nRegards,\n' + c[0], when())));
     const seen = new Set();
     const intros = ['Here\'s what caught our eye this week.', 'A quick read for your coffee break.', 'We put together a few things we think you\'ll like.', 'This issue is packed, so we\'ll get straight to it.', 'Short on time? Here are the highlights.'];
     for (let i = 0; i < 40 && seen.size < 20; i++) {
       const n = pick(NEWS), subj = pick(n[2]); if (seen.has(subj)) continue; seen.add(subj);
       out.push(fill([n[0], n[1]], '', subj, intros[int(0, intros.length - 1)] + '\n\n' + subj + '\n\nRead the full story in the app or on our site.\n\n—\nYou are receiving this because you subscribed to ' + n[0] + '. Unsubscribe anytime.', when(1.4)));
     }
+    const usedItems = new Set();
     for (let i = 0; i < 26; i++) {
       const sh = pick(SHOPS), no = int(100000, 999999), ts = when();
       let s, b, extra = {};
       if (sh[2] === 'food') { const d = pick(DISHES), a = int(180, 640); s = 'Your order #' + no + ' has been delivered'; b = 'Hi {{name}},\n\nThanks for ordering! Your order was delivered.\n\n1 x ' + d + '\nTotal paid: ₹' + a + '\n\nRate your experience to help us improve.'; }
-      else if (sh[2] === 'shop') { const it = pick(ITEMS), a = int(299, 3499); s = 'Your order for ' + it + ' has shipped'; b = 'Hi {{name}},\n\nGood news! Your order #' + no + ' (' + it + ') is on its way and should arrive in 2-3 days.\n\nOrder total: ₹' + a.toLocaleString('en-IN'); if (rng() < .35) extra.attachments = [attPdf('Invoice_' + no + '.pdf', 'Invoice #' + no, ['CartNest Retail Pvt Ltd', 'Item: ' + it, 'Amount: Rs ' + a, 'Payment: Prepaid', 'Thank you for shopping with us.'])]; }
+      else if (sh[2] === 'shop') { const it = pick(ITEMS), a = int(299, 3499); s = usedItems.has(it) ? 'Your order #' + no + ' has shipped' : 'Your order for ' + it + ' has shipped'; usedItems.add(it); b = 'Hi {{name}},\n\nGood news! Your order #' + no + ' (' + it + ') is on its way and should arrive in 2-3 days.\n\nOrder total: ₹' + a.toLocaleString('en-IN'); if (rng() < .35) extra.attachments = [attPdf('Invoice_' + no + '.pdf', 'Invoice #' + no, ['CartNest Retail Pvt Ltd', 'Item: ' + it, 'Amount: Rs ' + a, 'Payment: Prepaid', 'Thank you for shopping with us.'])]; }
       else { const a = int(60, 480); s = 'Your ride receipt - ₹' + a; b = 'Thanks for riding with RideGo, {{name}}.\n\nTotal: ₹' + a + '\nPayment: Cash\nDistance: ' + (int(20, 140) / 10).toFixed(1) + ' km'; }
       out.push(fill([sh[0], sh[1]], '', s, b, ts, extra));
     }
-    for (let i = 0; i < 18; i++) { const d = pick(DEV); out.push(fill([d[0], d[1]], '', d[2].replace('{n}', int(12, 480)), d[3], when())); }
+    const usedDev = new Set();
+    for (let i = 0; i < 18; i++) { const d = pick(DEV); if (d[2].indexOf('{n}') < 0) { if (usedDev.has(d[2])) continue; usedDev.add(d[2]); } out.push(fill([d[0], d[1]], '', d[2].replace('{n}', int(12, 480)), d[3], when())); }
     const seenS = new Set();
     for (let i = 0; i < 40 && seenS.size < 9; i++) { const s = pick(SUBS), subj = pick(s[2]); if (seenS.has(subj)) continue; seenS.add(subj); out.push(fill([s[0], s[1]], '', subj, 'Hi {{name}},\n\n' + subj + '. Open the app to find out more.\n\n—\nThe ' + s[0] + ' team', when(1.5))); }
     // travel with PDF tickets
@@ -127,8 +150,13 @@
       out.push(fill(['FlyEasy', 'bookings@flyeasy.in'], '', 'Booking confirmed: ' + a + ' to ' + b2 + ' (PNR ' + pnr + ')', 'Hi {{name}},\n\nYour booking is confirmed.\n\nRoute: ' + a + ' to ' + b2 + '\nPNR: ' + pnr + '\nPassenger: {{fullname}}\n\nYour e-ticket is attached. Have a safe journey!', ts, { attachments: [attPdf('E-Ticket_' + pnr + '.pdf', 'E-Ticket ' + pnr, ['FlyEasy Airways', 'Passenger: see booking', a + ' -> ' + b2, 'PNR: ' + pnr, 'Please carry a valid photo ID.'])] }));
     }
     // sent mail
-    for (let i = 0; i < 16; i++) { const f = pick(FRIENDS), r = ['Sure, sounds good!', 'Yes I\'m in. Send me the details.', 'Thanks, got it!', 'Will do. Give me a day.', 'Haha okay, see you there.', 'Can we do 7 instead of 6?'], q = pick(friendBodies); out.push(fill(['{{fullname}}', '{{email}}'], person(f)[1], 'Re: ' + q[0], pick(r) + '\n\n{{name}}', when(), { folder: 'sent' })); }
-    for (let i = 0; i < 5; i++) { const s = pick(SPAM); out.push(fill([s[0], s[1]], '', s[2], s[3], when(), { folder: 'spam', unread: rng() < .5 })); }
+    const sentQ = shuffle(friendBodies);
+    for (let i = 0; i < 16; i++) { const f = pick(FRIENDS), r = ['Sure, sounds good!', 'Yes I\'m in. Send me the details.', 'Thanks, got it!', 'Will do. Give me a day.', 'Haha okay, see you there.', 'Can we do 7 instead of 6?'], q = sentQ[i]; const sts = when(), ots = new Date(sts - int(1, 20) * H), fe = person(f)[1];
+      const hm = d => { let h = d.getHours(), ap = h >= 12 ? 'PM' : 'AM'; h = h % 12 || 12; return h + ':' + String(d.getMinutes()).padStart(2, '0') + ' ' + ap; };
+      const DAYN = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], MN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+      const q2 = '\n\nOn ' + DAYN[ots.getDay()] + ', ' + MN[ots.getMonth()] + ' ' + ots.getDate() + ', ' + ots.getFullYear() + ' at ' + hm(ots) + ' ' + f + ' <' + fe + '> wrote:\n> ' + q[1].replace(/\n/g, '\n> ');
+      out.push(fill(['{{fullname}}', '{{email}}'], fe, 'Re: ' + q[0], pick(r) + '\n\n{{name}}' + q2, sts, { folder: 'sent' })); }
+    shuffle(SPAM).forEach(s => { out.push(fill([s[0], s[1]], '', s[2], s[3], when(), { folder: 'spam', unread: rng() < .5 })); });
     for (let i = 0; i < 3; i++) { const n = pick(NEWS); out.push(fill([n[0], n[1]], '', pick(n[2]), 'Old issue. Nothing to see here.', when(), { folder: 'trash' })); }
     const PROMO = [
       ['CartNest', 'offers@cartnest.in', 'Weekend sale: up to 60% off', 'Big savings on electronics, fashion and home. Sale ends Sunday midnight.'],

@@ -594,5 +594,9 @@ function checkDeliveries() {
   if (!S.profile.setup && !loadProfile()) { setTimeout(openBuilder, 200); }
   checkDeliveries(); setInterval(checkDeliveries, 4000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) checkDeliveries(); });
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => { });
+  if ('serviceWorker' in navigator) {
+    let had = !!navigator.serviceWorker.controller;
+    navigator.serviceWorker.addEventListener('controllerchange', () => { if (had) location.reload(); had = true; });
+    navigator.serviceWorker.register('sw.js').catch(() => { });
+  }
 })();

@@ -456,8 +456,9 @@ function openViewer(a) {
 
 /* ---------- compose ---------- */
 function pickFiles(cb) {
-  const i = document.createElement('input'); i.type = 'file'; i.multiple = true;
-  i.onchange = () => { [...i.files].forEach(f => { if (f.size > 25 * 1048576) return toast(`${f.name} is larger than 25 MB`); cb({ name: f.name, type: f.type || 'application/octet-stream', size: f.size, blob: f }); }); };
+  const i = document.createElement('input'); i.type = 'file'; i.multiple = true; i.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0'; document.body.appendChild(i);
+  i.addEventListener('cancel', () => i.remove());
+  i.onchange = () => { [...i.files].forEach(f => { if (f.size > 25 * 1048576) return toast(`${f.name} is larger than 25 MB`); cb({ name: f.name, type: f.type || 'application/octet-stream', size: f.size, blob: f }); }); setTimeout(() => i.remove(), 500); };
   i.click();
 }
 function openCompose(opt = {}) {
@@ -518,7 +519,7 @@ function openBuilder() {
       <div class="pillbtn"><button class="btn out" data-sp>Save account</button></div>
       <div class="sect">Fake mails</div>
       <div class="pillbtn" style="justify-content:flex-start"><button class="btn fill" data-new>${ico('add')} New mail</button></div>
-      ${mails.map(m => `<div class="brow" data-id="${m.id}">${avatar(m.fromName, 'md')}<div class="x"><div>${esc(T(m.subject) || '(no subject)')}</div><div>${esc(m.folder)} · ${esc(m.fromName)} · ${fmtShort(m.ts)}${m.ts > Date.now() ? ' · scheduled' : ''}${(m.attachments || []).length ? ' · 📎' + m.attachments.length : ''}</div></div><button class="iconbtn" data-e>${ico('edit')}</button><button class="iconbtn" data-del>${ico('del')}</button></div>`).join('')}
+      ${mails.map(m => `<div class="brow" data-id="${m.id}">${avatar(T(m.fromName), 'md')}<div class="x"><div>${esc(T(m.subject) || '(no subject)')}</div><div>${esc(m.folder)} · ${esc(T(m.fromName))} · ${fmtShort(m.ts)}${m.ts > Date.now() ? ' · scheduled' : ''}${(m.attachments || []).length ? ' · 📎' + m.attachments.length : ''}</div></div><button class="iconbtn" data-e>${ico('edit')}</button><button class="iconbtn" data-del>${ico('del')}</button></div>`).join('')}
       <div class="sect">Danger zone</div>
       <div class="pillbtn" style="justify-content:flex-start;gap:8px"><button class="btn out" data-demo>Reset to demo mails</button><button class="btn out" data-wipe style="color:var(--red)">Delete all</button></div>
     </div>`;
@@ -539,14 +540,15 @@ function openMailForm(m, done) {
   const isNew = !m;
   const mm = m || { fromName: '', fromEmail: '', subject: '', body: '', folder: 'inbox', ts: Date.now(), unread: true, starred: false, attachments: [] };
   let atts = [...(mm.attachments || [])];
-  el.innerHTML = `<div class="bar"><button class="iconbtn" data-x>${ico('close')}</button><h1>${isNew ? 'New mail' : 'Edit mail'}</h1><button class="btn text" data-save>Save</button></div><div class="scroll">
+  el.innerHTML = `<div class="bar"><button class="iconbtn" data-x>${ico('close')}</button><h1>${isNew ? 'New mail' : 'Edit mail'}</h1><button class="btn text" data-save>Save</button></div><div class="scroll bform">
     <div class="field"><label>Folder</label><select id="f_folder">${['inbox', 'sent', 'spam', 'trash', 'archive'].map(f => `<option ${mm.folder === f ? 'selected' : ''}>${f}</option>`).join('')}</select></div>
     <div class="field"><label>Category</label><select id="f_cat">${CATS.map(c => `<option value="${c[0]}" ${(mm.cat || 'primary') === c[0] ? 'selected' : ''}>${c[1]}</option>`).join('')}</select></div>
-    <div class="field"><label>Name</label><input id="f_name" placeholder="Sender name" value="${esc(T(mm.fromName))}"></div>
-    <div class="field"><label>Email</label><input id="f_email" placeholder="sender@example.com" autocapitalize="off" value="${esc(T(mm.fromEmail))}"></div>
+    <div class="field"><label>From name</label><input id="f_name" placeholder="Who sent it (e.g. Rahul Verma)" value="${esc(T(mm.fromName))}"></div>
+    <div class="field"><label>From email</label><input id="f_email" placeholder="their email (e.g. rahul@gmail.com)" autocapitalize="off" value="${esc(T(mm.fromEmail))}"></div>
+    <div class="field"><label>To</label><input id="f_to" placeholder="me (your email if left empty)" autocapitalize="off" value="${esc(mm.folder === 'sent' ? T(mm.to) : '')}"></div>
     <div class="field"><label>Subject</label><input id="f_sub" placeholder="Subject" value="${esc(T(mm.subject))}"></div>
     <div class="field"><label>Date</label><input id="f_date" type="datetime-local" value="${toLocalInput(Math.min(mm.ts, Date.now()))}"><button class="btn text" data-rand type="button">Random</button></div>
-    <div class="field"><label>Deliver in</label><input id="f_delay" type="number" min="0" placeholder="minutes (optional, pops up as a new mail)" value=""></div>
+    <div class="field"><label>Deliver in</label><input id="f_delay" type="number" min="0" placeholder="minutes (optional)" value=""></div>
     <div class="field"><label>Unread</label><input id="f_unread" type="checkbox" ${mm.unread ? 'checked' : ''}></div>
     <div class="field"><label>Starred</label><input id="f_star" type="checkbox" ${mm.starred ? 'checked' : ''}></div>
     <div class="cmpchips" id="fch"></div>
@@ -554,6 +556,7 @@ function openMailForm(m, done) {
     <textarea class="body-ta" id="f_body" placeholder="Message body" style="border-top:1px solid var(--line)">${esc(T(mm.body))}</textarea></div>`;
   const chips = () => { $('#fch', el).innerHTML = atts.map((a, i) => `<div class="chip">${ico(attIcon(a), attKind(a))}<span>${esc(a.name)} (${sizeStr(a.size)})</span><button data-rm="${i}">${ico('close', 'x')}</button></div>`).join(''); el.querySelectorAll('[data-rm]').forEach(b => b.onclick = () => { atts.splice(+b.dataset.rm, 1); chips(); }); };
   chips();
+  openOverlay(el);
   el.querySelector('[data-x]').onclick = back;
   el.querySelector('[data-at]').onclick = () => pickFiles(a => { atts.push(a); chips(); });
   el.querySelector('[data-rand]').onclick = () => { $('#f_date', el).value = toLocalInput(Date.now() - (3600e3 + Math.random() * 60 * 864e5)); $('#f_delay', el).value = ''; };
@@ -565,7 +568,7 @@ function openMailForm(m, done) {
     const folder = g('#f_folder').value;
     const rec = Object.assign(mm, {
       id: mm.id || uid(), folder, cat: g('#f_cat').value, fromName: g('#f_name').value.trim() || (folder === 'sent' ? S.profile.name : 'Unknown'), fromEmail: g('#f_email').value.trim() || (folder === 'sent' ? S.profile.email : 'unknown@example.com'),
-      to: folder === 'sent' ? (mm.to || 'someone@example.com') : S.profile.email, subject: g('#f_sub').value, body: g('#f_body').value, ts,
+      to: folder === 'sent' ? (g('#f_to').value.trim() || mm.to || 'someone@example.com') : (g('#f_to').value.trim() || S.profile.email), subject: g('#f_sub').value, body: g('#f_body').value, ts,
       unread: g('#f_unread').checked, starred: g('#f_star').checked, attachments: atts, notify: delay > 0
     });
     if (isNew) S.mails.push(rec);

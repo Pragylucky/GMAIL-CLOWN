@@ -148,6 +148,9 @@ button{background:none;border:0;padding:0;cursor:pointer}
 /* compose */
 .field{display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--line);padding:0 16px;min-height:52px}
 .field label{color:var(--fg2);font-size:15px;width:56px;flex:none}
+.bform .field label{width:92px}
+.bform input[type=datetime-local]{font-size:15px}
+.bform .btn.text{padding:0 4px}
 .field input,.field textarea,.field select{flex:1;border:0;background:none;outline:0;font-size:16px;min-height:48px;-webkit-user-select:text;user-select:text;min-width:0}
 .field input[type=checkbox]{flex:none;width:20px;min-height:0;height:20px}
 .field .v{flex:1;font-size:15px;color:var(--fg2);overflow:hidden;text-overflow:ellipsis}
